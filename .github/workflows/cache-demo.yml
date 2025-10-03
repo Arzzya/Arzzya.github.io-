@@ -1,0 +1,54 @@
+name: Cache Dependencies
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Cache dependencies
+      uses: actions/cache@v4
+      id: cache-dependencies
+      with:
+        path: |
+          ~/.cache
+          node_modules
+          vendor
+          .venv
+          __pycache__
+        key: cache-cf9d882-${{ runner.os }}-${{ hashFiles('**/package-lock.json', '**/requirements.txt', '**/Pipfile.lock') }}
+        restore-keys: |
+          cache-cf9d882-${{ runner.os }}-
+    
+    - name: prime-cache-cf9d882
+      id: prime-cache
+      run: |
+        if steps.cache-dependencies.outputs.cache-hit == 'true'; then
+          echo "Cache hit for key: cache-cf9d882"
+          echo "result=hit" >> $GITHUB_OUTPUT
+        else
+          echo "Cache miss for key: cache-cf9d882"
+          echo "result=miss" >> $GITHUB_OUTPUT
+        fi
+    
+    - name: Install dependencies (example)
+      run: |
+        echo "This would install dependencies that get cached"
+        # Example commands:
+        # npm install
+        # pip install -r requirements.txt
+        # bundle install
+    
+    - name: Build project
+      run: |
+        echo "Building project..."
+        echo "Cache status: ${{ steps.prime-cache.outputs.result }}"
